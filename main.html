@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veripix: Detective Mode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Font Ala Detektif */
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;700&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; background-color: #000; }
+        .font-mono { font-family: 'Courier Prime', monospace; }
+        
+        /* Animasi Kartu */
+        .card-stack { perspective: 1000px; }
+        .game-card {
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        /* Efek Grid Background */
+        .bg-grid {
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="bg-[#1C1C1E] text-white h-screen flex items-center justify-center overflow-hidden bg-grid">
+
+    <div class="relative w-[400px] h-[850px] bg-[#121212] rounded-[50px] border-[8px] border-[#2c2c2e] shadow-2xl flex flex-col p-6 overflow-hidden">
+        
+        <div class="absolute top-4 left-1/2 -translate-x-1/2 w-32 h-9 bg-black rounded-full z-50"></div>
+
+        <div class="mt-8 flex justify-between items-end mb-4 font-mono text-xs text-gray-400">
+            <div>
+                <p class="text-green-400 animate-pulse">● SYSTEM ONLINE</p>
+                <p>CASE FILE: #<span id="case-id">001</span></p>
+            </div>
+            <div class="text-right">
+                <p>CREDIBILITY</p>
+                <div id="lives" class="text-red-500 text-lg">♥♥♥</div>
+            </div>
+        </div>
+
+        <div class="absolute top-24 left-0 w-full text-center z-10">
+             <h1 class="font-mono text-4xl text-[#F0E6D2] font-bold drop-shadow-md" id="score">0</h1>
+             <p class="text-[10px] tracking-widest uppercase text-gray-500">Cases Solved</p>
+        </div>
+
+        <div class="flex-1 relative flex items-center justify-center card-stack mt-10">
+            <div id="card-container" class="relative w-full h-[480px]">
+                <div class="w-full h-full bg-[#2C2C2E] rounded-[32px] flex items-center justify-center animate-pulse">
+                    <p class="font-mono">LOADING DATA...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-8 flex justify-between px-4">
+            <button onclick="handleSwipe('fake')" class="group w-20 h-20 rounded-full bg-[#1C1C1E] border-2 border-red-500 flex items-center justify-center active:scale-90 transition shadow-[0_0_15px_rgba(239,68,68,0.3)] hover:bg-red-900/20">
+                <div class="text-center">
+                    <span class="block text-2xl">✕</span>
+                    <span class="text-[8px] font-mono text-red-400 tracking-widest">FAKE</span>
+                </div>
+            </button>
+
+            <button onclick="handleSwipe('real')" class="group w-20 h-20 rounded-full bg-[#1C1C1E] border-2 border-green-500 flex items-center justify-center active:scale-90 transition shadow-[0_0_15px_rgba(34,197,94,0.3)] hover:bg-green-900/20">
+                <div class="text-center">
+                    <span class="block text-2xl">✓</span>
+                    <span class="text-[8px] font-mono text-green-400 tracking-widest">REAL</span>
+                </div>
+            </button>
+        </div>
+
+        <div class="text-center pb-2">
+            <button onclick="alert('P.A.C.E Protocol:\n\n[P]hysics - Cek cahaya/bayangan\n[A]natomy - Cek jari/gigi\n[C]ontext - Latar belakang logis?\n[E]dges - Pinggiran objek halus?')" class="text-[10px] text-gray-600 font-mono hover:text-white underline cursor-pointer">
+                [ OPEN P.A.C.E MANUAL ]
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+       // --- 1. DATA GAMBAR (DATABASE DIPERLUAS) ---
+        // Tips: Untuk 'img', kamu bisa pakai link dari internet atau nama file lokal
+        const database = [
+            // --- LEVEL MUDAH (Pemanasan) ---
+            { 
+                id: 1, 
+                img: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400", 
+                type: 'real', 
+                desc: "Tekstur kulit, pori-pori, dan ketidaksempurnaan wajah terlihat alami." 
+            },
+            { 
+                id: 2, 
+                img: "https://plus.unsplash.com/premium_photo-1682089874677-3eee554feb66?w=400", 
+                type: 'ai', 
+                desc: "Perhatikan background yang kabur berantakan dan pencahayaan yang terlalu 'plastik'." 
+            },
+            { 
+                id: 3, 
+                img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400", 
+                type: 'real', 
+                desc: "Pencahayaan pada kacamata dan bayangan di leher sangat akurat secara fisika." 
+            },
+            { 
+                id: 4, 
+                img: "https://images.unsplash.com/photo-1633511090164-b43840ea1607?w=400", // Contoh gambar 3D/AI look
+                type: 'ai', 
+                desc: "Tekstur terlalu halus (smooth) seperti lilin, ciri khas model 3D atau generasi AI lama." 
+            },
+            
+            // --- LEVEL MENENGAH (Detail Tangan & Mata) ---
+            { 
+                id: 5, 
+                img: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=400", 
+                type: 'real', 
+                desc: "Helaian rambut yang berantakan (flyaways) sangat sulit ditiru AI dengan sempurna." 
+            },
+            { 
+                id: 6, 
+                img: "https://plus.unsplash.com/premium_photo-1683121366070-5ceb7e007a97?w=400", 
+                type: 'ai', 
+                desc: "Coba zoom (bayangkan) pada pupil mata, pantulannya tidak simetris atau aneh." 
+            },
+            { 
+                id: 7, 
+                img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400", 
+                type: 'real', 
+                desc: "Kerutan di sekitar mata dan bibir mengikuti gerakan otot wajah yang logis." 
+            },
+            { 
+                id: 8, 
+                img: "https://images.unsplash.com/photo-1618331835717-801e976710b2?w=400", // Abstrak/AI look
+                type: 'ai', 
+                desc: "Objek di latar belakang menyatu satu sama lain tanpa batas yang jelas (Artifacts)." 
+            },
+
+            // --- LEVEL SULIT (Analisis Cahaya & Konteks) ---
+            { 
+                id: 9, 
+                img: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400", 
+                type: 'real', 
+                desc: "Grain/noise pada foto terlihat konsisten di seluruh gambar (ciri khas sensor kamera)." 
+            },
+            { 
+                id: 10, 
+                img: "https://plus.unsplash.com/premium_photo-1682124752476-40db22034a58?w=400", 
+                type: 'ai', 
+                desc: "Perhatikan jari tangan. AI sering gagal merender jumlah ruas jari atau kuku dengan benar." 
+            },
+            { 
+                id: 11, 
+                img: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400", 
+                type: 'real', 
+                desc: "Proporsi tubuh dan jatuhnya kain baju mengikuti gravitasi dengan benar." 
+            },
+            { 
+                id: 12, 
+                img: "https://images.unsplash.com/photo-1614728263952-84ea256f9679?w=400", // Cyberpunk/AI look
+                type: 'ai', 
+                desc: "Tulisan atau teks di latar belakang terlihat seperti huruf alien atau tidak terbaca." 
+            },
+            { 
+                id: 13, 
+                img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400", 
+                type: 'real', 
+                desc: "Bayangan tajam (hard shadow) di bawah hidung sesuai dengan arah matahari terik." 
+            },
+            { 
+                id: 14, 
+                img: "https://images.unsplash.com/photo-1620641788421-7f1c338e620d?w=400", // Surreal/AI look
+                type: 'ai', 
+                desc: "Logika fisika salah: Benda melayang atau refleksi air tidak sesuai objek aslinya." 
+            },
+             { 
+                id: 15, 
+                img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400", 
+                type: 'real', 
+                desc: "Micro-expression: Emosi wajah terlihat kompleks, bukan sekadar senyum kosong." 
+            }
+        ];
+        // --- 2. VARIABEL GAME ---
+        let score = 0;
+        let lives = 3;
+        let currentCard = {};
+        const container = document.getElementById('card-container');
+
+        // --- 3. FUNGSI RENDER KARTU ---
+       // Variabel tambahan untuk menyimpan kartu yang belum dimainkan
+        let availableCards = [...database]; // Copy semua data ke "Deck"
+
+        function renderCard() {
+            // Cek jika kartu habis
+            if (availableCards.length === 0) {
+                alert("SELAMAT! Kamu menamatkan semua kasus! Game akan di-reset.");
+                availableCards = [...database]; // Isi ulang deck
+                score = 0;
+                lives = 3;
+                document.getElementById('score').innerText = score;
+                updateLives();
+            }
+
+            // Ambil data acak DARI availableCards, bukan dari database utama
+            const randomIndex = Math.floor(Math.random() * availableCards.length);
+            currentCard = availableCards[randomIndex];
+
+            // HAPUS kartu yang terpilih dari deck (supaya gak muncul lagi)
+            availableCards.splice(randomIndex, 1);
+
+            // Update Info Case ID (Biar terlihat keren acak terus)
+            document.getElementById('case-id').innerText = String(Math.floor(Math.random()*900)+100);
+
+            // Render HTML (Sama seperti sebelumnya)
+            container.innerHTML = `
+                <div id="active-card" class="game-card absolute w-full h-full bg-[#F0E6D2] rounded-[32px] overflow-hidden border-4 border-white/10">
+                    <img src="${currentCard.img}" class="w-full h-full object-cover pointer-events-none">
+                    
+                    <div id="stamp-fake" class="absolute top-10 right-10 border-4 border-red-600 text-red-600 font-bold text-4xl p-2 rounded rotate-12 opacity-0 transition">FAKE</div>
+                    <div id="stamp-real" class="absolute top-10 left-10 border-4 border-green-600 text-green-600 font-bold text-4xl p-2 rounded -rotate-12 opacity-0 transition">REAL</div>
+                </div>
+            `;
+        }
+
+        // --- 4. LOGIKA TOMBOL (SWIPE) ---
+        function handleSwipe(choice) {
+            const card = document.getElementById('active-card');
+            const isCorrect = (choice === 'fake' && currentCard.type === 'ai') || 
+                              (choice === 'real' && currentCard.type === 'real');
+
+            // 1. Animasi Kartu Terlempar
+            if (choice === 'fake') {
+                card.style.transform = "translateX(-150%) rotate(-20deg)"; // Lempar ke Kiri
+                document.getElementById('stamp-fake').style.opacity = 1;
+            } else {
+                card.style.transform = "translateX(150%) rotate(20deg)"; // Lempar ke Kanan
+                document.getElementById('stamp-real').style.opacity = 1;
+            }
+
+            // 2. Cek Jawaban (Setelah delay sedikit biar animasi jalan)
+            setTimeout(() => {
+                if (isCorrect) {
+                    score += 10;
+                    document.getElementById('score').innerText = score;
+                    // Efek Flash Hijau di layar
+                    document.body.style.boxShadow = "inset 0 0 50px #22c55e";
+                    setTimeout(() => document.body.style.boxShadow = "none", 300);
+                } else {
+                    lives--;
+                    updateLives();
+                    // Efek Flash Merah
+                    document.body.style.boxShadow = "inset 0 0 50px #ef4444";
+                    setTimeout(() => document.body.style.boxShadow = "none", 300);
+                    
+                    if (lives <= 0) {
+                        alert(`GAME OVER!\nScore Akhir: ${score}\n\nDetektif dicabut izinnya.`);
+                        location.reload(); // Restart Game
+                        return;
+                    } else {
+                        alert(`ANALISIS SALAH!\n\nReason: ${currentCard.desc}`);
+                    }
+                }
+
+                // 3. Load Kartu Baru
+                renderCard();
+            }, 300); // Tunggu 0.3 detik (sama dengan durasi animasi CSS)
+        }
+
+        function updateLives() {
+            let hearts = "";
+            for(let i=0; i<lives; i++) hearts += "♥";
+            document.getElementById('lives').innerText = hearts;
+        }
+
+        // Mulai Game
+        renderCard();
+
+    </script>
+</body>
+</html>
